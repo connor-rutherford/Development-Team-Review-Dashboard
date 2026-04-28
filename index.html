@@ -364,6 +364,82 @@
 
   .empty-state { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 12px; }
 
+  .actions-required-box {
+    background: rgba(245,158,11,0.07);
+    border: 1px solid rgba(245,158,11,0.25);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 4px;
+  }
+  .actions-required-box.empty {
+    background: var(--surface2);
+    border-color: var(--border);
+  }
+  .action-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 12px;
+  }
+  .action-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .action-item:first-child { padding-top: 0; }
+  .action-checkbox {
+    width: 14px; height: 14px; border-radius: 3px;
+    border: 1px solid rgba(245,158,11,0.5);
+    background: transparent; cursor: pointer;
+    flex-shrink: 0; margin-top: 1px;
+    appearance: none; -webkit-appearance: none;
+    transition: all 0.15s;
+  }
+  .action-checkbox:checked {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .action-checkbox:checked + .action-item-text { text-decoration: line-through; color: var(--muted); }
+  .action-item-text { flex: 1; color: var(--text); line-height: 1.4; }
+  .action-item-delete {
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 14px; padding: 0 2px;
+    line-height: 1; opacity: 0.5;
+  }
+  .action-item-delete:hover { opacity: 1; color: var(--red); }
+  .action-add-row {
+    display: flex; gap: 6px; margin-top: 10px;
+  }
+  .action-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  .action-input:focus { outline: none; border-color: var(--amber); }
+  .action-input::placeholder { color: var(--muted); }
+  .btn-add-action {
+    background: rgba(245,158,11,0.15);
+    color: #fbbf24;
+    border: 1px solid rgba(245,158,11,0.3);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: var(--font);
+    white-space: nowrap;
+    transition: all 0.12s;
+  }
+  .btn-add-action:hover { background: rgba(245,158,11,0.25); }
+
+  .feedback-section-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 14px 0;
+  }
+
   ::-webkit-scrollbar { width: 4px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
@@ -709,29 +785,64 @@ function renderDetail(fileId) {
     </div>`;
   }).join('') || '<div style="font-size:12px;color:var(--muted);">No feedback yet.</div>';
 
+  const actionItems = (f.actions || []);
+  const actionItemsHtml = actionItems.length
+    ? actionItems.map((a, i) => `
+        <div class="action-item">
+          <input type="checkbox" class="action-checkbox" ${a.done ? 'checked' : ''} onchange="toggleAction('${f.id}',${i})">
+          <span class="action-item-text" style="${a.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${a.text}</span>
+          <button class="action-item-delete" onclick="deleteAction('${f.id}',${i})" title="Remove">×</button>
+        </div>`).join('')
+    : '<div style="font-size:12px;color:var(--muted);">No actions added yet.</div>';
+
+  const completedCount = actionItems.filter(a => a.done).length;
+  const actionProgress = actionItems.length
+    ? `<span style="font-size:10px;font-family:var(--mono);color:var(--muted);margin-left:auto;">${completedCount}/${actionItems.length} done</span>`
+    : '';
+
   dc.innerHTML = `
     <div class="detail-filename">${f.name}</div>
     <div class="detail-meta">${formatSize(f.size)} · uploaded by <strong>${f.developer || '?'}</strong> · ${timeAgo(f.uploadedAt)}</div>
     ${f.notes ? `<div style="font-size:12px;color:var(--muted);margin-bottom:12px;padding:8px 10px;background:var(--surface2);border-radius:6px;">${f.notes}</div>` : ''}
+
     <div class="detail-section">
       <div class="detail-section-label">Reviewers</div>
       <div class="reviewer-badges">${reviewerBadges}</div>
     </div>
+
     <div class="detail-section">
-      <div class="detail-section-label">Feedback</div>
+      <div style="display:flex;align-items:center;margin-bottom:8px;">
+        <div class="detail-section-label" style="margin-bottom:0;">Actions required</div>
+        ${actionProgress}
+      </div>
+      <div class="actions-required-box ${actionItems.length === 0 ? 'empty' : ''}">
+        ${actionItemsHtml}
+      </div>
+      <div class="action-add-row">
+        <input type="text" class="action-input" id="action-input-${f.id}" placeholder="Describe what needs to be done..." onkeydown="if(event.key==='Enter')addAction('${f.id}')">
+        <button class="btn-add-action" onclick="addAction('${f.id}')">+ Add</button>
+      </div>
+    </div>
+
+    <hr class="feedback-section-divider">
+
+    <div class="detail-section">
+      <div class="detail-section-label">Feedback history</div>
       ${feedbackList}
     </div>
+
     <div class="detail-section">
-      <div class="detail-section-label">Add feedback as</div>
+      <div class="detail-section-label">Leave feedback as</div>
       <select class="assign-select" id="feedback-reviewer">
         ${state.reviewers.map(r => `<option value="${r.id}">${r.name}</option>`).join('')}
       </select>
-      <textarea class="feedback-area" id="feedback-text" placeholder="Write your review..." style="margin-top:8px;"></textarea>
+      <textarea class="feedback-area" id="feedback-text" placeholder="Write your feedback, notes, or review comments..." style="margin-top:8px;min-height:90px;"></textarea>
     </div>
+
     <div class="detail-action-row">
       <button class="btn btn-approve" style="flex:1;" onclick="reviewFile('${f.id}','approved')">✓ Approve</button>
       <button class="btn btn-reject" style="flex:1;" onclick="reviewFile('${f.id}','rejected')">✕ Reject</button>
-      <button class="btn btn-ghost btn-sm" onclick="addFeedback('${f.id}')">Comment</button>
+      <button class="btn btn-ghost btn-sm" onclick="addFeedback('${f.id}')">Post feedback</button>
     </div>
   `;
 }
@@ -758,6 +869,35 @@ function renderActivity() {
 
 function addActivity(text, color) {
   state.activity.unshift({ text, color: color || 'var(--accent)', ts: Date.now() });
+}
+
+function addAction(fileId) {
+  const input = document.getElementById('action-input-' + fileId);
+  const text = input?.value?.trim();
+  if (!text) return;
+  const f = state.files.find(f => f.id === fileId);
+  if (!f) return;
+  if (!f.actions) f.actions = [];
+  f.actions.push({ text, done: false, ts: Date.now() });
+  input.value = '';
+  addActivity(`Action added to <strong>${f.name}</strong>: "${text}"`, 'var(--amber)');
+  saveState(); renderDetail(fileId);
+}
+
+function toggleAction(fileId, index) {
+  const f = state.files.find(f => f.id === fileId);
+  if (!f || !f.actions[index]) return;
+  f.actions[index].done = !f.actions[index].done;
+  const allDone = f.actions.length > 0 && f.actions.every(a => a.done);
+  if (allDone) addActivity(`All actions completed on <strong>${f.name}</strong>`, 'var(--green)');
+  saveState(); renderDetail(fileId);
+}
+
+function deleteAction(fileId, index) {
+  const f = state.files.find(f => f.id === fileId);
+  if (!f || !f.actions) return;
+  f.actions.splice(index, 1);
+  saveState(); renderDetail(fileId);
 }
 
 function selectFile(id) {
