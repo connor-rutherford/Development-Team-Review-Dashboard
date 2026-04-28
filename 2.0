@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevReview Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0e11;
+    --surface: #13151a;
+    --surface2: #1a1d24;
+    --surface3: #22252f;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --muted: #7a7f8e;
+    --accent: #6c63ff;
+    --accent2: #8b84ff;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --radius: 10px;
+    --font: 'Syne', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    overflow-x: hidden;
+  }
+
+  .shell { display: flex; height: 100vh; }
+
+  .sidebar {
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 20px 0;
+    flex-shrink: 0;
+  }
+
+  .logo {
+    padding: 0 20px 24px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+  .nav { padding: 16px 12px; flex: 1; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(108,99,255,0.15); color: var(--accent2); }
+  .nav-icon { width: 16px; text-align: center; font-size: 14px; }
+  .nav-badge {
+    margin-left: auto;
+    background: var(--accent);
+    color: #fff;
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 2px 6px;
+    border-radius: 20px;
+    font-weight: 400;
+  }
+
+  .sidebar-footer {
+    padding: 16px 20px 0;
+    border-top: 1px solid var(--border);
+  }
+  .reviewer-tag {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .reviewer-list { display: flex; flex-direction: column; gap: 6px; }
+  .reviewer-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .avatar {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600; flex-shrink: 0;
+  }
+  .reviewer-status { width: 6px; height: 6px; border-radius: 50%; margin-left: auto; }
+  .online { background: var(--green); }
+  .away { background: var(--amber); }
+
+  .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .topbar-title { font-size: 15px; font-weight: 600; flex: 1; }
+  .topbar-actions { display: flex; gap: 10px; align-items: center; }
+
+  .btn {
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); }
+  .btn-ghost:hover { background: var(--surface3); }
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+  .btn-approve { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .btn-approve:hover { background: rgba(34,197,94,0.25); }
+  .btn-reject { background: rgba(239,68,68,0.1); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+  .btn-reject:hover { background: rgba(239,68,68,0.2); }
+
+  .content { padding: 24px 28px; flex: 1; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .stat-value { font-size: 26px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .stat-green { color: var(--green); }
+  .stat-amber { color: var(--amber); }
+  .stat-red { color: var(--red); }
+  .stat-blue { color: var(--blue); }
+
+  .panels { display: grid; grid-template-columns: 1fr 360px; gap: 18px; }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .panel-head {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .panel-title { font-size: 13px; font-weight: 600; flex: 1; }
+  .panel-body { padding: 0; }
+
+  .upload-zone {
+    border: 1.5px dashed var(--border2);
+    border-radius: 8px;
+    margin: 16px;
+    padding: 28px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface2);
+  }
+  .upload-zone:hover, .upload-zone.drag-over { border-color: var(--accent); background: rgba(108,99,255,0.08); }
+  .upload-icon { font-size: 28px; margin-bottom: 10px; }
+  .upload-label { font-size: 13px; color: var(--text); font-weight: 500; }
+  .upload-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  #fileInput { display: none; }
+
+  .file-table { width: 100%; border-collapse: collapse; }
+  .file-table th {
+    text-align: left;
+    font-size: 10px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+  .file-table td { padding: 12px 20px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .file-table tr:last-child td { border-bottom: none; }
+  .file-table tr:hover td { background: var(--surface2); }
+
+  .file-name { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+  .file-type {
+    font-size: 9px;
+    font-family: var(--mono);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 500;
+    text-transform: uppercase;
+  }
+  .type-code { background: rgba(59,130,246,0.15); color: #60a5fa; }
+  .type-doc  { background: rgba(245,158,11,0.15); color: #fbbf24; }
+  .type-img  { background: rgba(34,197,94,0.15); color: #4ade80; }
+  .type-pdf  { background: rgba(239,68,68,0.15); color: #f87171; }
+  .type-other{ background: rgba(122,127,142,0.15); color: var(--muted); }
+
+  .file-meta { font-size: 11px; color: var(--muted); }
+  .file-dev  { font-size: 11px; font-family: var(--mono); color: var(--text); }
+
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 20px;
+    font-size: 11px; font-weight: 500;
+  }
+  .pill-pending  { background: rgba(245,158,11,0.15); color: #fbbf24; }
+  .pill-approved { background: rgba(34,197,94,0.15);  color: #4ade80; }
+  .pill-rejected { background: rgba(239,68,68,0.12);  color: #f87171; }
+  .pill-review   { background: rgba(108,99,255,0.15); color: var(--accent2); }
+  .pill-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+
+  .right-panels { display: flex; flex-direction: column; gap: 18px; }
+
+  .detail-empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .detail-content { padding: 16px 20px; display: none; }
+  .detail-filename { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-meta { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-bottom: 16px; }
+  .detail-section { margin-bottom: 14px; }
+  .detail-section-label { font-size: 10px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 8px; }
+
+  .reviewer-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rev-badge {
+    display: flex; align-items: center; gap: 5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .rev-check { color: var(--green); }
+  .rev-cross { color: var(--red); }
+  .rev-wait  { color: var(--muted); }
+
+  .feedback-area {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 12px;
+    padding: 10px;
+    resize: vertical;
+    min-height: 80px;
+  }
+  .feedback-area:focus { outline: none; border-color: var(--accent); }
+
+  .assign-select {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 12px;
+    padding: 7px 10px;
+    width: 100%;
+    appearance: none;
+  }
+  .assign-select:focus { outline: none; border-color: var(--accent); }
+
+  .detail-action-row { display: flex; gap: 8px; margin-top: 14px; }
+
+  .activity-list { padding: 4px 0; max-height: 260px; overflow-y: auto; }
+  .activity-item { display: flex; gap: 12px; padding: 10px 20px; }
+  .activity-item:hover { background: var(--surface2); }
+  .activity-dot-wrap { display: flex; flex-direction: column; align-items: center; padding-top: 3px; }
+  .activity-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .activity-line { width: 1px; flex: 1; background: var(--border); margin-top: 4px; }
+  .activity-text { font-size: 12px; line-height: 1.5; color: var(--text); }
+  .activity-text strong { font-weight: 600; }
+  .activity-time { font-size: 10px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    align-items: center; justify-content: center;
+    z-index: 100;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 24px;
+    width: 380px;
+    max-width: 90vw;
+  }
+  .modal-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+  .form-row { margin-bottom: 14px; }
+  .form-label { font-size: 11px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 9px 12px;
+  }
+  .form-input:focus { outline: none; border-color: var(--accent); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+  .filter-row { display: flex; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .filter-chip {
+    padding: 4px 12px; border-radius: 20px; font-size: 11px;
+    cursor: pointer; border: 1px solid var(--border2);
+    background: transparent; color: var(--muted); font-family: var(--font);
+    transition: all 0.12s;
+  }
+  .filter-chip:hover, .filter-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .empty-state { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 12px; }
+
+  .actions-required-box {
+    background: rgba(245,158,11,0.07);
+    border: 1px solid rgba(245,158,11,0.25);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 4px;
+  }
+  .actions-required-box.empty {
+    background: var(--surface2);
+    border-color: var(--border);
+  }
+  .action-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 12px;
+  }
+  .action-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .action-item:first-child { padding-top: 0; }
+  .action-checkbox {
+    width: 14px; height: 14px; border-radius: 3px;
+    border: 1px solid rgba(245,158,11,0.5);
+    background: transparent; cursor: pointer;
+    flex-shrink: 0; margin-top: 1px;
+    appearance: none; -webkit-appearance: none;
+    transition: all 0.15s;
+  }
+  .action-checkbox:checked {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .action-checkbox:checked + .action-item-text { text-decoration: line-through; color: var(--muted); }
+  .action-item-text { flex: 1; color: var(--text); line-height: 1.4; }
+  .action-item-delete {
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 14px; padding: 0 2px;
+    line-height: 1; opacity: 0.5;
+  }
+  .action-item-delete:hover { opacity: 1; color: var(--red); }
+  .action-add-row {
+    display: flex; gap: 6px; margin-top: 10px;
+  }
+  .action-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  .action-input:focus { outline: none; border-color: var(--amber); }
+  .action-input::placeholder { color: var(--muted); }
+  .btn-add-action {
+    background: rgba(245,158,11,0.15);
+    color: #fbbf24;
+    border: 1px solid rgba(245,158,11,0.3);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: var(--font);
+    white-space: nowrap;
+    transition: all 0.12s;
+  }
+  .btn-add-action:hover { background: rgba(245,158,11,0.25); }
+
+  .feedback-section-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 14px 0;
+  }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  @media (max-width: 900px) {
+    .panels { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .sidebar { width: 180px; }
+  }
+  @media (max-width: 600px) {
+    .sidebar { display: none; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <div class="sidebar">
+    <div class="logo"><span class="logo-dot"></span> DevReview</div>
+    <div class="nav">
+      <div class="nav-item active" onclick="switchView('submissions', this)">
+        <span class="nav-icon">📂</span> Submissions
+        <span class="nav-badge" id="pending-badge">0</span>
+      </div>
+      <div class="nav-item" onclick="switchView('approved', this)">
+        <span class="nav-icon">✓</span> Approved
+      </div>
+      <div class="nav-item" onclick="switchView('rejected', this)">
+        <span class="nav-icon">✕</span> Rejected
+      </div>
+      <div class="nav-item" onclick="switchView('all', this)">
+        <span class="nav-icon">≡</span> All files
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="reviewer-tag">Reviewers</div>
+      <div class="reviewer-list" id="reviewer-list-sidebar"></div>
+      <div style="margin-top: 12px;">
+        <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="openAddReviewer()">+ Add reviewer</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="view-title">Submissions</div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openUploadModal()">⬆ Upload file</button>
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('fileInput').click()">+ New submission</button>
+        <input type="file" id="fileInput" multiple onchange="handleFileSelect(event)">
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="stats-row" id="stats-row"></div>
+      <div class="panels">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Files</div>
+            <span style="font-size:11px; color:var(--muted); font-family:var(--mono);" id="file-count">0 files</span>
+          </div>
+          <div class="filter-row">
+            <button class="filter-chip active" onclick="setFilter('all', this)">All</button>
+            <button class="filter-chip" onclick="setFilter('pending', this)">Pending</button>
+            <button class="filter-chip" onclick="setFilter('in-review', this)">In review</button>
+            <button class="filter-chip" onclick="setFilter('approved', this)">Approved</button>
+            <button class="filter-chip" onclick="setFilter('rejected', this)">Rejected</button>
+          </div>
+          <div class="panel-body">
+            <table class="file-table">
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Developer</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="file-tbody"></tbody>
+            </table>
+            <div class="empty-state" id="empty-state" style="display:none;">No files here yet. Upload one to get started.</div>
+          </div>
+        </div>
+
+        <div class="right-panels">
+          <div class="panel" style="flex:1;">
+            <div class="panel-head">
+              <div class="panel-title">File detail</div>
+            </div>
+            <div class="detail-empty" id="detail-empty">Select a file to review</div>
+            <div class="detail-content" id="detail-content"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">Activity</div>
+            </div>
+            <div class="activity-list" id="activity-list">
+              <div class="empty-state" style="padding:20px;">No activity yet.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Upload modal -->
+<div class="modal-overlay" id="upload-modal">
+  <div class="modal">
+    <div class="modal-title">Upload submission</div>
+    <div class="upload-zone" id="drop-zone" onclick="document.getElementById('fileInput2').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+      <div class="upload-icon">📁</div>
+      <div class="upload-label">Drop files here or click to browse</div>
+      <div class="upload-sub">All file types accepted</div>
+    </div>
+    <input type="file" id="fileInput2" multiple onchange="handleFileSelect(event, true)" style="display:none">
+    <div class="form-row">
+      <label class="form-label">Developer name</label>
+      <input type="text" class="form-input" id="modal-dev-name" placeholder="e.g. Alex Kim">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Notes (optional)</label>
+      <textarea class="form-input" id="modal-notes" placeholder="Context, PR link, version..." style="resize:vertical; min-height:60px;"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeUploadModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmUpload()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add reviewer modal -->
+<div class="modal-overlay" id="reviewer-modal">
+  <div class="modal">
+    <div class="modal-title">Add reviewer</div>
+    <div class="form-row">
+      <label class="form-label">Name</label>
+      <input type="text" class="form-input" id="rev-name" placeholder="e.g. Jordan Lee">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Role</label>
+      <input type="text" class="form-input" id="rev-role" placeholder="e.g. Tech Lead">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeReviewerModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmAddReviewer()">Add</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const AVATAR_COLORS = ['#6c63ff','#22c55e','#f59e0b','#ef4444','#3b82f6','#ec4899','#14b8a6'];
+
+let state = {
+  files: [],
+  reviewers: [
+    { id: 'r1', name: 'Sam Rivera', role: 'Tech Lead', color: AVATAR_COLORS[0], online: true },
+    { id: 'r2', name: 'Taylor Moore', role: 'Senior Dev', color: AVATAR_COLORS[1], online: true },
+    { id: 'r3', name: 'Casey Park', role: 'Architect', color: AVATAR_COLORS[2], online: false },
+  ],
+  activity: [],
+  selectedFile: null,
+  filter: 'all',
+  currentView: 'submissions',
+  pendingUpload: null
+};
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('devreview_state');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      state = { ...state, ...parsed };
+    }
+  } catch(e) {}
+  render();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('devreview_state', JSON.stringify({
+      files: state.files,
+      reviewers: state.reviewers,
+      activity: state.activity.slice(0, 50)
+    }));
+  } catch(e) {}
+}
+
+function initials(name) {
+  return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+}
+
+function timeAgo(ts) {
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s/60) + 'm ago';
+  if (s < 86400) return Math.floor(s/3600) + 'h ago';
+  return Math.floor(s/86400) + 'd ago';
+}
+
+function fileTypeClass(name) {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (['js','ts','py','go','rs','java','cpp','c','html','css','json','yaml','yml','sh'].includes(ext)) return ['code','type-code'];
+  if (['pdf'].includes(ext)) return ['pdf','type-pdf'];
+  if (['png','jpg','jpeg','gif','svg','webp','fig'].includes(ext)) return ['img','type-img'];
+  if (['doc','docx','txt','md','xlsx','csv'].includes(ext)) return ['doc','type-doc'];
+  return ['file','type-other'];
+}
+
+function formatSize(bytes) {
+  if (!bytes) return '—';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return Math.round(bytes/1024) + ' KB';
+  return (bytes/1048576).toFixed(1) + ' MB';
+}
+
+function render() {
+  renderStats();
+  renderSidebar();
+  renderFileTable();
+  renderActivity();
+  if (state.selectedFile) renderDetail(state.selectedFile);
+}
+
+function renderStats() {
+  const pending = state.files.filter(f => f.status === 'pending').length;
+  const inReview = state.files.filter(f => f.status === 'in-review').length;
+  const approved = state.files.filter(f => f.status === 'approved').length;
+  const rejected = state.files.filter(f => f.status === 'rejected').length;
+  document.getElementById('pending-badge').textContent = pending + inReview;
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Total</div>
+      <div class="stat-value">${state.files.length}</div>
+      <div class="stat-sub">all submissions</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pending</div>
+      <div class="stat-value stat-amber">${pending + inReview}</div>
+      <div class="stat-sub">awaiting review</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Approved</div>
+      <div class="stat-value stat-green">${approved}</div>
+      <div class="stat-sub">${state.files.length ? Math.round(approved/state.files.length*100) : 0}% approval rate</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Rejected</div>
+      <div class="stat-value stat-red">${rejected}</div>
+      <div class="stat-sub">need revision</div>
+    </div>
+  `;
+}
+
+function renderSidebar() {
+  const list = document.getElementById('reviewer-list-sidebar');
+  list.innerHTML = state.reviewers.map(r => `
+    <div class="reviewer-item">
+      <div class="avatar" style="background:${r.color}22; color:${r.color};">${initials(r.name)}</div>
+      <span style="font-size:12px;">${r.name.split(' ')[0]}</span>
+      <div class="reviewer-status ${r.online ? 'online' : 'away'}"></div>
+    </div>
+  `).join('');
+}
+
+function getVisibleFiles() {
+  let files = [...state.files];
+  if (state.currentView === 'approved') files = files.filter(f => f.status === 'approved');
+  else if (state.currentView === 'rejected') files = files.filter(f => f.status === 'rejected');
+  else if (state.currentView === 'submissions') files = files.filter(f => f.status !== 'approved' && f.status !== 'rejected');
+  if (state.filter !== 'all') files = files.filter(f => f.status === state.filter);
+  return files.sort((a,b) => b.uploadedAt - a.uploadedAt);
+}
+
+function renderFileTable() {
+  const files = getVisibleFiles();
+  const tbody = document.getElementById('file-tbody');
+  const empty = document.getElementById('empty-state');
+  document.getElementById('file-count').textContent = files.length + ' file' + (files.length !== 1 ? 's' : '');
+
+  if (!files.length) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const statusMap = {
+    'pending':   ['pending', 'Pending'],
+    'in-review': ['review', 'In review'],
+    'approved':  ['approved', 'Approved'],
+    'rejected':  ['rejected', 'Rejected'],
+  };
+
+  tbody.innerHTML = files.map(f => {
+    const [typeLabel, typeClass] = fileTypeClass(f.name);
+    const [pillClass, pillLabel] = statusMap[f.status] || ['pending', 'Pending'];
+    return `
+    <tr onclick="selectFile('${f.id}')" style="cursor:pointer; ${state.selectedFile === f.id ? 'background:var(--surface2)' : ''}">
+      <td>
+        <div class="file-name">
+          <span class="file-type ${typeClass}">${typeLabel}</span>
+          ${f.name}
+        </div>
+        <div class="file-meta">${formatSize(f.size)} · ${timeAgo(f.uploadedAt)}</div>
+      </td>
+      <td><div class="file-dev">${f.developer || 'Unknown'}</div></td>
+      <td><span class="status-pill pill-${pillClass}"><span class="pill-dot"></span>${pillLabel}</span></td>
+      <td>
+        <div class="row-actions">
+          ${f.status !== 'approved' ? `<button class="btn btn-approve btn-sm" onclick="quickApprove(event,'${f.id}')">Approve</button>` : ''}
+          ${f.status !== 'rejected' ? `<button class="btn btn-reject btn-sm" onclick="quickReject(event,'${f.id}')">Reject</button>` : ''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderDetail(fileId) {
+  const f = state.files.find(f => f.id === fileId);
+  if (!f) return;
+  document.getElementById('detail-empty').style.display = 'none';
+  const dc = document.getElementById('detail-content');
+  dc.style.display = 'block';
+
+  const reviewerBadges = state.reviewers.map(r => {
+    const rev = (f.reviews || []).find(rv => rv.reviewerId === r.id);
+    const icon = rev ? (rev.decision === 'approved' ? '✓' : '✕') : '·';
+    const cls  = rev ? (rev.decision === 'approved' ? 'rev-check' : 'rev-cross') : 'rev-wait';
+    return `<span class="rev-badge"><span class="avatar" style="width:18px;height:18px;font-size:9px;background:${r.color}22;color:${r.color};">${initials(r.name)}</span>${r.name.split(' ')[0]} <span class="${cls}">${icon}</span></span>`;
+  }).join('');
+
+  const feedbackList = (f.feedback || []).map(fb => {
+    const rev = state.reviewers.find(r => r.id === fb.reviewerId);
+    return `<div style="background:var(--surface2);border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:12px;">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+        <div class="avatar" style="width:18px;height:18px;font-size:9px;background:${rev?.color || '#888'}22;color:${rev?.color || '#888'};">${initials(rev?.name || '??')}</div>
+        <strong style="font-size:11px;">${rev?.name || 'Reviewer'}</strong>
+        <span style="margin-left:auto;font-size:10px;color:var(--muted);font-family:var(--mono);">${timeAgo(fb.ts)}</span>
+      </div>
+      ${fb.text}
+    </div>`;
+  }).join('') || '<div style="font-size:12px;color:var(--muted);">No feedback yet.</div>';
+
+  const actionItems = (f.actions || []);
+  const actionItemsHtml = actionItems.length
+    ? actionItems.map((a, i) => `
+        <div class="action-item">
+          <input type="checkbox" class="action-checkbox" ${a.done ? 'checked' : ''} onchange="toggleAction('${f.id}',${i})">
+          <span class="action-item-text" style="${a.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${a.text}</span>
+          <button class="action-item-delete" onclick="deleteAction('${f.id}',${i})" title="Remove">×</button>
+        </div>`).join('')
+    : '<div style="font-size:12px;color:var(--muted);">No actions added yet.</div>';
+
+  const completedCount = actionItems.filter(a => a.done).length;
+  const actionProgress = actionItems.length
+    ? `<span style="font-size:10px;font-family:var(--mono);color:var(--muted);margin-left:auto;">${completedCount}/${actionItems.length} done</span>`
+    : '';
+
+  dc.innerHTML = `
+    <div class="detail-filename">${f.name}</div>
+    <div class="detail-meta">${formatSize(f.size)} · uploaded by <strong>${f.developer || '?'}</strong> · ${timeAgo(f.uploadedAt)}</div>
+    ${f.notes ? `<div style="font-size:12px;color:var(--muted);margin-bottom:12px;padding:8px 10px;background:var(--surface2);border-radius:6px;">${f.notes}</div>` : ''}
+
+    <div class="detail-section">
+      <div class="detail-section-label">Reviewers</div>
+      <div class="reviewer-badges">${reviewerBadges}</div>
+    </div>
+
+    <div class="detail-section">
+      <div style="display:flex;align-items:center;margin-bottom:8px;">
+        <div class="detail-section-label" style="margin-bottom:0;">Actions required</div>
+        ${actionProgress}
+      </div>
+      <div class="actions-required-box ${actionItems.length === 0 ? 'empty' : ''}">
+        ${actionItemsHtml}
+      </div>
+      <div class="action-add-row">
+        <input type="text" class="action-input" id="action-input-${f.id}" placeholder="Describe what needs to be done..." onkeydown="if(event.key==='Enter')addAction('${f.id}')">
+        <button class="btn-add-action" onclick="addAction('${f.id}')">+ Add</button>
+      </div>
+    </div>
+
+    <hr class="feedback-section-divider">
+
+    <div class="detail-section">
+      <div class="detail-section-label">Feedback history</div>
+      ${feedbackList}
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-label">Leave feedback as</div>
+      <select class="assign-select" id="feedback-reviewer">
+        ${state.reviewers.map(r => `<option value="${r.id}">${r.name}</option>`).join('')}
+      </select>
+      <textarea class="feedback-area" id="feedback-text" placeholder="Write your feedback, notes, or review comments..." style="margin-top:8px;min-height:90px;"></textarea>
+    </div>
+
+    <div class="detail-action-row">
+      <button class="btn btn-approve" style="flex:1;" onclick="reviewFile('${f.id}','approved')">✓ Approve</button>
+      <button class="btn btn-reject" style="flex:1;" onclick="reviewFile('${f.id}','rejected')">✕ Reject</button>
+      <button class="btn btn-ghost btn-sm" onclick="addFeedback('${f.id}')">Post feedback</button>
+    </div>
+  `;
+}
+
+function renderActivity() {
+  const al = document.getElementById('activity-list');
+  if (!state.activity.length) {
+    al.innerHTML = '<div class="empty-state" style="padding:20px;">No activity yet.</div>';
+    return;
+  }
+  al.innerHTML = state.activity.slice(0,15).map((a, i) => `
+    <div class="activity-item">
+      <div class="activity-dot-wrap">
+        <div class="activity-dot" style="background:${a.color || 'var(--accent)'}"></div>
+        ${i < Math.min(state.activity.length, 15) - 1 ? '<div class="activity-line"></div>' : ''}
+      </div>
+      <div>
+        <div class="activity-text">${a.text}</div>
+        <div class="activity-time">${timeAgo(a.ts)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addActivity(text, color) {
+  state.activity.unshift({ text, color: color || 'var(--accent)', ts: Date.now() });
+}
+
+function addAction(fileId) {
+  const input = document.getElementById('action-input-' + fileId);
+  const text = input?.value?.trim();
+  if (!text) return;
+  const f = state.files.find(f => f.id === fileId);
+  if (!f) return;
+  if (!f.actions) f.actions = [];
+  f.actions.push({ text, done: false, ts: Date.now() });
+  input.value = '';
+  addActivity(`Action added to <strong>${f.name}</strong>: "${text}"`, 'var(--amber)');
+  saveState(); renderDetail(fileId);
+}
+
+function toggleAction(fileId, index) {
+  const f = state.files.find(f => f.id === fileId);
+  if (!f || !f.actions[index]) return;
+  f.actions[index].done = !f.actions[index].done;
+  const allDone = f.actions.length > 0 && f.actions.every(a => a.done);
+  if (allDone) addActivity(`All actions completed on <strong>${f.name}</strong>`, 'var(--green)');
+  saveState(); renderDetail(fileId);
+}
+
+function deleteAction(fileId, index) {
+  const f = state.files.find(f => f.id === fileId);
+  if (!f || !f.actions) return;
+  f.actions.splice(index, 1);
+  saveState(); renderDetail(fileId);
+}
+
+function selectFile(id) {
+  state.selectedFile = id;
+  const f = state.files.find(f => f.id === id);
+  if (f && f.status === 'pending') {
+    f.status = 'in-review';
+    saveState();
+    renderStats();
+  }
+  renderFileTable();
+  renderDetail(id);
+}
+
+function quickApprove(e, id) {
+  e.stopPropagation();
+  const f = state.files.find(f => f.id === id);
+  if (!f) return;
+  f.status = 'approved';
+  addActivity(`<strong>${f.name}</strong> was approved`, 'var(--green)');
+  saveState(); render();
+}
+
+function quickReject(e, id) {
+  e.stopPropagation();
+  const f = state.files.find(f => f.id === id);
+  if (!f) return;
+  f.status = 'rejected';
+  addActivity(`<strong>${f.name}</strong> was rejected`, 'var(--red)');
+  saveState(); render();
+}
+
+function reviewFile(fileId, decision) {
+  const f = state.files.find(f => f.id === fileId);
+  if (!f) return;
+  const reviewerId = document.getElementById('feedback-reviewer')?.value;
+  const text = document.getElementById('feedback-text')?.value?.trim();
+  const reviewer = state.reviewers.find(r => r.id === reviewerId);
+  if (!f.reviews) f.reviews = [];
+  const existing = f.reviews.findIndex(r => r.reviewerId === reviewerId);
+  const rev = { reviewerId, decision, ts: Date.now() };
+  if (existing >= 0) f.reviews[existing] = rev; else f.reviews.push(rev);
+  if (text) {
+    if (!f.feedback) f.feedback = [];
+    f.feedback.push({ reviewerId, text, ts: Date.now() });
+  }
+  const approvals = f.reviews.filter(r => r.decision === 'approved').length;
+  const rejections = f.reviews.filter(r => r.decision === 'rejected').length;
+  if (rejections > 0) f.status = 'rejected';
+  else if (approvals >= Math.ceil(state.reviewers.length / 2)) f.status = 'approved';
+  else f.status = 'in-review';
+  const color = decision === 'approved' ? 'var(--green)' : 'var(--red)';
+  addActivity(`<strong>${reviewer?.name || 'Reviewer'}</strong> ${decision} <strong>${f.name}</strong>`, color);
+  saveState(); render();
+}
+
+function addFeedback(fileId) {
+  const f = state.files.find(f => f.id === fileId);
+  const reviewerId = document.getElementById('feedback-reviewer')?.value;
+  const text = document.getElementById('feedback-text')?.value?.trim();
+  if (!f || !text) return;
+  const reviewer = state.reviewers.find(r => r.id === reviewerId);
+  if (!f.feedback) f.feedback = [];
+  f.feedback.push({ reviewerId, text, ts: Date.now() });
+  addActivity(`<strong>${reviewer?.name || 'Reviewer'}</strong> commented on <strong>${f.name}</strong>`, reviewer?.color || 'var(--accent)');
+  saveState(); render();
+}
+
+function setFilter(filter, el) {
+  state.filter = filter;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderFileTable();
+}
+
+function switchView(view, el) {
+  state.currentView = view;
+  state.filter = 'all';
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.filter-chip')[0]?.classList.add('active');
+  const titles = { submissions: 'Submissions', approved: 'Approved', rejected: 'Rejected', all: 'All files' };
+  document.getElementById('view-title').textContent = titles[view] || view;
+  renderFileTable();
+}
+
+let pendingFiles = [];
+function openUploadModal() { document.getElementById('upload-modal').classList.add('open'); }
+function closeUploadModal() { document.getElementById('upload-modal').classList.remove('open'); pendingFiles = []; }
+
+function handleFileSelect(event, fromModal) {
+  const files = Array.from(event.target.files);
+  if (!files.length) return;
+  if (fromModal) {
+    pendingFiles = files;
+    const dz = document.getElementById('drop-zone');
+    dz.querySelector('.upload-label').textContent = files.length + ' file' + (files.length > 1 ? 's' : '') + ' selected';
+    dz.querySelector('.upload-sub').textContent = files.map(f => f.name).join(', ');
+    return;
+  }
+  addFiles(files, '', '');
+}
+
+function confirmUpload() {
+  const dev = document.getElementById('modal-dev-name').value.trim();
+  const notes = document.getElementById('modal-notes').value.trim();
+  if (pendingFiles.length) addFiles(pendingFiles, dev, notes);
+  closeUploadModal();
+  document.getElementById('modal-dev-name').value = '';
+  document.getElementById('modal-notes').value = '';
+  pendingFiles = [];
+}
+
+function addFiles(files, developer, notes) {
+  files.forEach(file => {
+    state.files.unshift({
+      id: 'f' + Date.now() + Math.random().toString(36).slice(2),
+      name: file.name,
+      size: file.size,
+      developer: developer || 'Unknown',
+      notes,
+      status: 'pending',
+      uploadedAt: Date.now(),
+      reviews: [],
+      feedback: []
+    });
+    addActivity(`<strong>${developer || 'Unknown'}</strong> uploaded <strong>${file.name}</strong>`, 'var(--blue)');
+  });
+  saveState(); render();
+}
+
+function dragOver(e) { e.preventDefault(); document.getElementById('drop-zone').classList.add('drag-over'); }
+function dragLeave() { document.getElementById('drop-zone').classList.remove('drag-over'); }
+function dropFile(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag-over');
+  const files = Array.from(e.dataTransfer.files);
+  if (files.length) {
+    pendingFiles = files;
+    document.getElementById('drop-zone').querySelector('.upload-label').textContent = files.length + ' file(s) ready';
+  }
+}
+
+function openAddReviewer() { document.getElementById('reviewer-modal').classList.add('open'); }
+function closeReviewerModal() { document.getElementById('reviewer-modal').classList.remove('open'); }
+function confirmAddReviewer() {
+  const name = document.getElementById('rev-name').value.trim();
+  const role = document.getElementById('rev-role').value.trim();
+  if (!name) return;
+  state.reviewers.push({ id: 'r' + Date.now(), name, role, color: AVATAR_COLORS[state.reviewers.length % AVATAR_COLORS.length], online: true });
+  addActivity(`<strong>${name}</strong> was added as a reviewer`, 'var(--accent)');
+  closeReviewerModal();
+  document.getElementById('rev-name').value = '';
+  document.getElementById('rev-role').value = '';
+  saveState(); render();
+}
+
+loadState();
+</script>
+</body>
+</html>
